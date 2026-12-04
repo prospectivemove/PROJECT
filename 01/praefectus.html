@@ -1,0 +1,1265 @@
+<title>ROME TYCOON</title>
+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: full-bleed 3D province, Tyrian-purple marble HUD framing it — top ledger bar, right senate panel, bottom builder's tray */
+:root{
+  --tyrian:#2a1b2c;
+  --panel:rgba(38,25,40,.93);
+  --panel-2:rgba(64,44,66,.92);
+  --line:rgba(217,164,65,.30);
+  --gold:#d9a441;
+  --gold-hi:#f2cd75;
+  --marble:#f3ede2;
+  --muted:#c2b3a8;
+  --terra:#c8653c;
+  --laurel:#9cbb63;
+  --danger:#ea5f4f;
+  --display:'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif;
+  --body:'Alegreya Sans','Gill Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--tyrian);color:var(--marble);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv.tooling{cursor:crosshair}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+#top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));
+  background:linear-gradient(var(--panel),rgba(38,25,40,.86));border-bottom:1px solid var(--line);z-index:5}
+.brand{display:flex;flex-direction:column;min-width:0;margin-right:4px}
+.city{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.08em;color:var(--gold-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.date{font-size:13px;color:var(--muted);letter-spacing:.04em}
+.stats{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+.chip{display:flex;flex-direction:column;gap:1px;padding:4px 10px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);min-width:78px}
+.chip .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.chip .val{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip .sub{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pos{color:var(--laurel)} .neg{color:var(--danger)}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:3px;width:92px}
+.bar i{display:block;height:100%;background:var(--laurel);transition:width .4s,background .4s}
+.chip.warn{border-color:var(--danger);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{background:rgba(234,95,79,.18)}}
+.ctrls{display:flex;gap:6px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button,.ibtn{background:transparent;border:0;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--gold);color:var(--tyrian)}
+.ibtn{border:1px solid var(--line);border-radius:6px;color:var(--marble)}
+.ibtn:hover,.seg button:hover:not(.on){background:rgba(255,255,255,.08)}
+#ledgerBtn{display:none}
+
+/* side panel */
+#side{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:76px;bottom:130px;width:300px;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:4;scrollbar-width:thin}
+#side section{padding:12px 14px;border-bottom:1px solid rgba(217,164,65,.14)}
+#side h3{margin:0 0 8px;font-family:var(--display);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}
+.row span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
+.rank{font-family:var(--display);font-size:20px;font-weight:700;color:var(--marble);letter-spacing:.04em}
+.small{font-size:12.5px;color:var(--muted);line-height:1.4}
+.edict{background:rgba(217,164,65,.09);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px}
+.edict b{display:block;font-size:14px;margin-bottom:4px}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;background:var(--gold)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.btn{display:block;width:100%;margin-top:8px;padding:8px 10px;border-radius:7px;border:1px solid var(--gold);background:rgba(217,164,65,.14);font-weight:700;cursor:pointer;font-size:14px}
+.btn:hover:not(:disabled){background:rgba(217,164,65,.3)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.danger{border-color:var(--danger);background:rgba(234,95,79,.14)}
+.needs{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:13px}
+.needs li::before{content:'✕ ';color:var(--danger);font-weight:700}
+.needs li.ok::before{content:'✓ ';color:var(--laurel)}
+#sel h4{margin:0;font-family:var(--display);font-size:17px;color:var(--gold-hi)}
+#sel .latin{font-style:italic;color:var(--muted);font-size:13px;margin-bottom:6px}
+#log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.35}
+#log li{color:var(--muted)}
+#log li time{color:var(--gold);font-size:11px;letter-spacing:.06em;display:block;text-transform:uppercase}
+#log li.good{color:#d5e6bd} #log li.bad{color:#f3b9b0}
+
+/* tools */
+#tray{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:0 max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(10px,env(safe-area-inset-left,0px));pointer-events:none}
+#hint{pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;max-width:min(640px,100%);text-align:center;color:var(--marble)}
+#hint b{color:var(--gold-hi)}
+#tools{pointer-events:auto;display:flex;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.tool{position:relative;flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer}
+.tool img,.tool .ico{width:48px;height:48px;display:block}
+.tool .nm{font-size:11.5px;font-weight:700;line-height:1.1;white-space:nowrap}
+.tool .cs{font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
+.tool kbd{position:absolute;top:3px;left:5px;font-size:10px;color:var(--muted);font-family:var(--body)}
+.tool:hover{background:rgba(255,255,255,.07)}
+.tool.on{background:rgba(217,164,65,.2);border-color:var(--gold)}
+.tool.poor .cs{color:var(--danger)}
+.tool.locked{opacity:.4}
+.tool.locked .cs{color:var(--muted)}
+
+/* toasts */
+#toasts{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:80px;z-index:6;display:flex;flex-direction:column;gap:6px;width:min(320px,calc(100% - 24px));pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.35;animation:tin .3s ease-out}
+.toast.good{border-left-color:var(--laurel)} .toast.bad{border-left-color:var(--danger)}
+.toast b{display:block;font-family:var(--display);font-size:13px;letter-spacing:.06em;color:var(--gold-hi)}
+@keyframes tin{from{transform:translateX(-14px);opacity:0}}
+
+/* modal */
+#modal{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(20,12,22,.55);backdrop-filter:blur(3px);padding:16px}
+.card{width:min(520px,100%);max-height:calc(100% - 20px);overflow-y:auto;background:linear-gradient(180deg,#3a2740,#271a2a);border:1px solid var(--gold);border-radius:14px;padding:26px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card .eyebrow{font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.card h1{font-family:var(--display);font-weight:900;font-size:clamp(34px,8vw,50px);letter-spacing:.1em;margin:4px 0 6px;color:var(--gold-hi);line-height:1}
+.card h2{font-family:var(--display);font-weight:700;font-size:24px;margin:4px 0 10px;color:var(--gold-hi);text-wrap:balance}
+.card p{line-height:1.5;margin:8px 0;color:var(--marble)}
+.card ul{margin:10px 0;padding-left:18px;line-height:1.5;color:var(--muted);font-size:14px}
+.card label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:14px}
+.card input[type=text]{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 11px;border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--marble);font:inherit;font-size:16px}
+.card .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.card .acts .btn{flex:1;min-width:160px;margin:0;padding:11px}
+.card .btn.primary{background:var(--gold);color:var(--tyrian);border-color:var(--gold)}
+.card .btn.primary:hover{background:var(--gold-hi)}
+.rule{height:1px;background:var(--line);margin:14px 0}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat3 div{background:rgba(255,255,255,.05);border-radius:8px;padding:8px;text-align:center}
+.stat3 b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat3 span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+@media (max-width:820px){
+  #top{gap:8px;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+  .city{font-size:15px;max-width:150px}
+  .chip{min-width:0;padding:3px 7px}
+  .chip .val{font-size:15px}
+  .bar{width:60px}
+  .chip .sub{display:none}
+  #ledgerBtn{display:block}
+  #side{display:none;top:auto;bottom:150px;left:max(10px,env(safe-area-inset-left,0px));width:auto;max-height:55%}
+  #side.open{display:block}
+  .tool{width:64px}
+  .tool img,.tool .ico{width:40px;height:40px}
+  #toasts{top:auto;bottom:160px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <header id="top">
+    <div class="brand"><div class="city" id="cityName">Nova Colonia</div><div class="date num" id="date">Ianuarius · AD 50</div></div>
+    <div class="stats">
+      <div class="chip" id="c-gold"><span class="lbl">Denarii</span><span class="val" id="v-gold">0</span><span class="sub" id="s-gold">—</span></div>
+      <div class="chip" id="c-grain"><span class="lbl">Grain</span><span class="val" id="v-grain">0</span><span class="sub" id="s-grain">—</span></div>
+      <div class="chip" id="c-pop"><span class="lbl">Citizens</span><span class="val" id="v-pop">0</span><span class="sub" id="s-pop">—</span></div>
+      <div class="chip" id="c-hap"><span class="lbl">Happiness</span><span class="val" id="v-hap">0</span><div class="bar"><i id="b-hap"></i></div></div>
+      <div class="chip" id="c-fav"><span class="lbl">Senate favor</span><span class="val" id="v-fav">0</span><div class="bar"><i id="b-fav"></i></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="seg" role="group" aria-label="Game speed">
+        <button id="sp0" title="Pause (Space)">❚❚</button><button id="sp1" class="on">1×</button><button id="sp2">2×</button><button id="sp3">3×</button>
+      </div>
+      <button class="ibtn" id="rotL" title="Rotate view (Q)">⟲</button>
+      <button class="ibtn" id="rotR" title="Rotate view (E)">⟳</button>
+      <button class="ibtn" id="ledgerBtn">Ledger</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section id="sel" hidden></section>
+    <section>
+      <h3>Your standing</h3>
+      <div class="rank" id="rank">Praefectus</div>
+      <div class="small" id="rankNext"></div>
+      <div class="row" style="margin-top:8px"><span>Tribute to Rome</span><span id="tribute">—</span></div>
+      <div class="small" id="tributeNote"></div>
+      <div id="edictBox"></div>
+    </section>
+    <section>
+      <h3>Treasury</h3>
+      <div class="row"><span>Tax rate</span><span id="taxV">10%</span></div>
+      <input type="range" id="tax" min="0" max="25" step="1" value="10" aria-label="Tax rate">
+      <div class="small">Higher taxes fill the treasury but sour the mood.</div>
+      <div class="rule" style="margin:10px 0"></div>
+      <div class="row"><span>Taxes</span><span id="l-tax">—</span></div>
+      <div class="row"><span>Grain sold</span><span id="l-sale">—</span></div>
+      <div class="row"><span>Upkeep</span><span id="l-up">—</span></div>
+      <div class="row"><span><b>Net per month</b></span><span id="l-net">—</span></div>
+      <div class="rule" style="margin:10px 0"></div>
+      <div class="row"><span>Grain grown / eaten</span><span id="l-food">—</span></div>
+      <div class="row"><span>Granary</span><span id="l-store">—</span></div>
+      <div class="row"><span>Workers / jobs</span><span id="l-work">—</span></div>
+    </section>
+    <section>
+      <h3>Games &amp; festivals</h3>
+      <div class="small">Hold public games to lift spirits for a few months.</div>
+      <button class="btn" id="festBtn">Hold games</button>
+    </section>
+    <section>
+      <h3>Chronicle</h3>
+      <ul id="log"></ul>
+    </section>
+  </aside>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <div id="tray">
+    <div id="hint">Drag to move the map · scroll or pinch to zoom · Q / E to rotate</div>
+    <nav id="tools" aria-label="Build"></nav>
+  </div>
+
+  <div id="modal" hidden><div class="card" id="card"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const W = 32, H = 32, MONTH_SEC = 2.6, START_YEAR = 50, SAVE_KEY = 'praefectus-save-v1';
+const MONTHS = ['Ianuarius','Februarius','Martius','Aprilis','Maius','Iunius','Iulius','Augustus','September','October','November','December'];
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function roman(n){const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const[v,r]of m)while(n>=v){s+=r;n-=v;}return s;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rand = Math.random;
+
+/* ---------- Definitions ---------- */
+const B = {
+  house:{name:'House',latin:'Domus',cost:25,size:1,upkeep:0,jobs:0,desc:'Homes for citizens. Grows from hut to Domus, Insula and Grand Insula when it has water, a road and services nearby.'},
+  road:{name:'Road',latin:'Via',cost:3,size:1,upkeep:0,jobs:0,desc:'Houses touching a road can grow past a hut. Drag to pave a street.'},
+  farm:{name:'Wheat Farm',latin:'Ager',cost:40,size:2,upkeep:1,jobs:4,desc:'Grows 16 grain a month when fully staffed, +50% on fertile land within 3 tiles of the river.'},
+  well:{name:'Well',latin:'Puteus',cost:20,size:1,upkeep:0,jobs:0,radius:3,desc:'Water for houses within 3 tiles. Watered houses rarely burn.'},
+  fountain:{name:'Fountain',latin:'Fons',cost:90,size:1,upkeep:1,jobs:1,radius:6,desc:'Fed by aqueduct. Water for houses within 6 tiles.'},
+  market:{name:'Market',latin:'Macellum',cost:80,size:2,upkeep:2,jobs:4,radius:5,desc:'Houses within 5 tiles pay 25% more tax and can grow into Insulae.'},
+  temple:{name:'Temple',latin:'Templum',cost:150,size:2,upkeep:2,jobs:3,radius:6,desc:'Pleases gods and Senate: happiness nearby and Senate favor every month.'},
+  statue:{name:'Garden',latin:'Hortus',cost:35,size:1,upkeep:0,jobs:0,radius:3,desc:'A statue garden. Lifts the mood of houses within 3 tiles.'},
+  baths:{name:'Baths',latin:'Thermae',cost:260,size:2,upkeep:4,jobs:6,radius:7,rank:1,desc:'Health and leisure within 7 tiles. Guards against plague. Grand Insulae need it.'},
+  barracks:{name:'Barracks',latin:'Castra',cost:220,size:2,upkeep:5,jobs:8,rank:1,desc:'Soldiers guard the treasury. Each barracks halves what raiders steal.'},
+  forum:{name:'Forum',latin:'Forum',cost:420,size:3,upkeep:5,jobs:6,rank:2,desc:'Heart of civic life: +10% tax citywide and +1.2 Senate favor a month.'},
+  amphitheatre:{name:'Arena',latin:'Amphitheatrum',cost:900,size:3,upkeep:10,jobs:14,radius:12,rank:3,desc:'Gladiator games. A large happiness boost for houses within 12 tiles.'},
+  bulldoze:{name:'Demolish',latin:'Dele',cost:0,size:1,desc:'Remove buildings, roads or trees (trees cost 5). Drag to clear several.'}
+};
+const TOOL_ORDER = ['house','road','farm','well','market','temple','statue','fountain','baths','barracks','forum','amphitheatre','bulldoze'];
+const HOTKEY = {house:'1',road:'2',farm:'3',well:'4',market:'5',temple:'6',statue:'7',fountain:'8',baths:'9',bulldoze:'0'};
+const PAINT = new Set(['road','bulldoze']);
+const HL = [null,{name:'Hut',latin:'Tugurium',cap:6},{name:'Domus',latin:'Domus',cap:14},{name:'Insula',latin:'Insula',cap:28},{name:'Grand Insula',latin:'Insula magna',cap:44}];
+const RANKS = [{n:'Praefectus',p:0},{n:'Aedile',p:60},{n:'Praetor',p:150},{n:'Consul',p:320},{n:'Proconsul',p:600},{n:'Legatus Augusti',p:1000}];
+
+/* ---------- State ---------- */
+let S = null;               // game state (serializable)
+let terrain, treeFlag, waterDist, occ; // map arrays
+let buildings = [];         // {id,type,x,y,level,rot,mesh}
+let byId = new Map();
+let tool = null, selected = null, speed = 1, acc = 0, modalOpen = false, running = false;
+let lastCity = null;
+
+/* ---------- Three setup ---------- */
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const SKY = 0xc4d6dc;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 45, 95);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+const hemi = new THREE.HemisphereLight(0xe8eef2, 0x6b5a3a, 0.62); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d4, 0.95);
+sun.position.set(16, 30, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, {left:-24,right:24,top:24,bottom:-24,near:1,far:80});
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+const world = new THREE.Group(); scene.add(world);
+let terrainG, treeG, buildG, walkG;
+
+const M = (c,o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.92,metalness:0,flatShading:true},o));
+const MAT = {
+  ochre:M(0xdcb582), wall:M(0xeadbbd), brick:M(0xcf8f5e), brickDark:M(0x9c5a3a), terra:M(0xb9552f), marble:M(0xf1ede4), marble2:M(0xdcd5c8),
+  stone:M(0xaaa193), stoneDark:M(0x6e665c), wood:M(0x7a5232), soil:M(0x7d5a3a), wheat:M(0xd4b250), sprout:M(0x8fa84a),
+  cloth1:M(0xb23a3a), cloth2:M(0x3d6aa8), cloth3:M(0xd9a441), cloth4:M(0xe9e0cb), sand:M(0xe2cd98), water:M(0x4f93b8,{roughness:.3}),
+  leaf:M(0x56702f), cypress:M(0x30492b), hedge:M(0x4d6b33), gold:M(0xd9a441,{metalness:.5,roughness:.45}), win:M(0x3f2c22), red:M(0x9e2b25),
+  road:[M(0xb7ab93),M(0xb0a48c),M(0xbcb099)], rock:M(0x9b968b), grass:M(0x7d9a4a), tunic:[M(0xe8e0cf),M(0xb84a3a),M(0x4a6fa8),M(0x8a7a5a),M(0x6f8f4a)]
+};
+const geoCache = new Map();
+function cached(key, fn){ let g = geoCache.get(key); if(!g){ g = fn(); geoCache.set(key,g);} return g; }
+function mesh(g, geo, mat, x=0,y=0,z=0, ry=0){ const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
+function box(g,w,h,d,mat,x=0,y=0,z=0,ry=0){ return mesh(g, cached(`b${w}|${h}|${d}`,()=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0)), mat, x,y,z,ry); }
+function cyl(g,rt,rb,h,seg,mat,x=0,y=0,z=0,open=false){ return mesh(g, cached(`c${rt}|${rb}|${h}|${seg}|${open}`,()=>new THREE.CylinderGeometry(rt,rb,h,seg,1,open).translate(0,h/2,0)), mat, x,y,z); }
+function pyr(g,w,h,mat,x=0,y=0,z=0){ return mesh(g, cached(`p${w}|${h}`,()=>new THREE.ConeGeometry(w*0.7071,h,4).rotateY(Math.PI/4).translate(0,h/2,0)), mat, x,y,z); }
+function gable(g,w,h,d,mat,x=0,y=0,z=0,ry=0){ return mesh(g, cached(`g${w}|${h}|${d}`,()=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}).translate(0,0,-d/2);}), mat, x,y,z,ry); }
+function sph(g,r,mat,x=0,y=0,z=0,sy=1){ const m = mesh(g, cached(`s${r}`,()=>new THREE.SphereGeometry(r,10,7)), mat, x,y,z); m.scale.y = sy; return m; }
+function dome(g,r,mat,x=0,y=0,z=0){ return mesh(g, cached(`d${r}`,()=>new THREE.SphereGeometry(r,16,8,0,Math.PI*2,0,Math.PI/2)), mat, x,y,z); }
+
+/* ---------- Building models ---------- */
+function windows(g, w, d, y0, floors, perSide, fh){
+  for(let f=0; f<floors; f++){
+    const y = y0 + f*fh;
+    for(let i=0;i<perSide;i++){
+      const o = (i - (perSide-1)/2) * (w/(perSide+0.6));
+      box(g,.09,.13,.02,MAT.win,o,y,d/2+.005);
+      box(g,.09,.13,.02,MAT.win,o,y,-d/2-.005);
+      box(g,.02,.13,.09,MAT.win,w/2+.005,y,o);
+      box(g,.02,.13,.09,MAT.win,-w/2-.005,y,o);
+    }
+  }
+}
+function makeModel(type, level=1){
+  const g = new THREE.Group();
+  switch(type){
+    case 'house':
+      if(level===1){
+        box(g,.56,.34,.5,MAT.ochre); pyr(g,.7,.3,MAT.terra,0,.34,0); box(g,.12,.2,.02,MAT.wood,0,0,.255);
+        box(g,.18,.12,.18,MAT.wood,.3,0,.3);
+      } else if(level===2){
+        box(g,.82,.4,.36,MAT.wall,0,0,-.2); gable(g,.44,.2,.9,MAT.terra,0,.4,-.2,Math.PI/2);
+        box(g,.34,.4,.46,MAT.wall,-.24,0,.2); gable(g,.42,.18,.5,MAT.terra,-.24,.4,.2);
+        box(g,.26,.03,.26,MAT.water,.2,0,.24); box(g,.32,.02,.32,MAT.marble2,.2,0,.24);
+        box(g,.12,.22,.02,MAT.wood,0,0,.025);
+      } else if(level===3){
+        box(g,.84,.26,.84,MAT.brickDark); box(g,.82,.74,.82,MAT.brick,0,.26,0);
+        windows(g,.82,.82,.38,2,3,.32); pyr(g,.96,.26,MAT.terra,0,1.0,0);
+        box(g,.5,.03,.16,MAT.cloth1,0,.26,.49); box(g,.03,.2,.16,MAT.wood,.24,.06,.49);
+      } else {
+        box(g,.88,.3,.88,MAT.brickDark); box(g,.86,1.18,.86,MAT.ochre,0,.3,0);
+        windows(g,.86,.86,.42,3,3,.36); box(g,.96,.05,.96,MAT.wood,0,.68,0); box(g,.96,.05,.96,MAT.wood,0,1.04,0);
+        pyr(g,1.0,.28,MAT.terra,0,1.48,0); box(g,.55,.03,.16,MAT.cloth2,0,.3,.51);
+        cyl(g,.06,.07,.1,6,MAT.terra,.3,1.48,.3); sph(g,.08,MAT.hedge,.3,1.62,.3);
+      }
+      break;
+    case 'road': {
+      box(g,1,.035,1,MAT.road[(rand()*3)|0]); break;
+    }
+    case 'farm': {
+      box(g,1.94,.03,1.94,MAT.soil);
+      for(let i=0;i<7;i++) box(g,1.3,.09,.15,i%2?MAT.sprout:MAT.wheat,-.25,.03,-.78+i*.26);
+      box(g,.42,.3,.36,MAT.wall,.7,.03,-.55); gable(g,.44,.18,.4,MAT.terra,.7,.33,-.55);
+      cyl(g,.15,.18,.14,8,MAT.wheat,.68,.03,.25); mesh(g,cached('hay',()=>new THREE.ConeGeometry(.16,.18,8).translate(0,.09,0)),MAT.wheat,.68,.17,.25);
+      cyl(g,.15,.18,.14,8,MAT.wheat,.68,.03,.65); mesh(g,cached('hay',()=>null),MAT.wheat,.68,.17,.65);
+      break;
+    }
+    case 'well':
+      box(g,.72,.03,.72,MAT.stone); cyl(g,.2,.22,.24,10,MAT.stone,0,.03,0); cyl(g,.15,.15,.01,10,MAT.water,0,.24,0);
+      box(g,.04,.42,.04,MAT.wood,-.2,.03,0); box(g,.04,.42,.04,MAT.wood,.2,.03,0); gable(g,.26,.12,.5,MAT.terra,0,.45,0,Math.PI/2);
+      break;
+    case 'fountain':
+      box(g,.86,.03,.86,MAT.marble2); cyl(g,.36,.38,.14,14,MAT.marble,0,.03,.08); cyl(g,.31,.31,.01,14,MAT.water,0,.16,.08);
+      cyl(g,.05,.06,.36,8,MAT.marble,0,.03,.08); sph(g,.08,MAT.gold,0,.42,.08);
+      for(const x of [-.36,0,.36]) box(g,.09,.62,.09,MAT.stone,x,0,-.38);
+      box(g,.9,.1,.13,MAT.stone,0,.62,-.38);
+      break;
+    case 'market': {
+      box(g,1.92,.03,1.92,MAT.marble2);
+      const cl=[MAT.cloth1,MAT.cloth2,MAT.cloth3,MAT.cloth4];
+      [[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45]].forEach(([x,z],i)=>{
+        box(g,.52,.16,.34,MAT.wood,x,.03,z);
+        for(const dx of [-.24,.24]) box(g,.03,.42,.03,MAT.wood,x+dx,.03,z+.15);
+        gable(g,.62,.14,.46,cl[i],x,.45,z,Math.PI/2);
+        cyl(g,.04,.05,.1,6,MAT.terra,x-.12,.19,z); cyl(g,.04,.05,.1,6,MAT.terra,x+.06,.19,z);
+        sph(g,.05,i%2?MAT.cloth3:MAT.sprout,x+.17,.22,z-.04);
+      });
+      box(g,.2,.14,.2,MAT.wood,0,.03,0); box(g,.16,.12,.16,MAT.wood,.05,.17,.03);
+      break;
+    }
+    case 'temple': {
+      box(g,1.46,.22,1.82,MAT.marble2); box(g,1.0,.08,.18,MAT.marble2,0,0,.98); box(g,1.0,.04,.12,MAT.marble2,0,0,1.1);
+      box(g,.92,.6,1.0,MAT.marble,0,.22,-.32);
+      for(let i=0;i<6;i++) cyl(g,.045,.05,.6,8,MAT.marble,-.6+i*.24,.22,.76);
+      for(let i=0;i<4;i++){ cyl(g,.045,.05,.6,8,MAT.marble,-.6,.22,.4-i*.36); cyl(g,.045,.05,.6,8,MAT.marble,.6,.22,.4-i*.36); }
+      box(g,1.38,.1,1.72,MAT.marble,0,.82,0);
+      gable(g,1.44,.3,1.8,MAT.terra,0,.92,0); sph(g,.06,MAT.gold,0,1.24,.9);
+      break;
+    }
+    case 'statue':
+      box(g,.84,.03,.84,MAT.grass);
+      for(const [x,z] of [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]) box(g,.16,.14,.16,MAT.hedge,x,.03,z);
+      box(g,.24,.24,.24,MAT.marble2,0,.03,0); cyl(g,.05,.07,.26,8,MAT.marble,0,.27,0); sph(g,.06,MAT.marble,0,.58,0);
+      box(g,.18,.03,.04,MAT.marble,.06,.45,0);
+      break;
+    case 'baths': {
+      box(g,1.92,.03,1.92,MAT.marble2);
+      box(g,1.6,.52,1.0,MAT.wall,0,.03,-.4); dome(g,.42,MAT.stone,0,.55,-.4);
+      cyl(g,.25,.25,.4,12,MAT.wall,-.8,.03,-.4); cyl(g,.25,.25,.4,12,MAT.wall,.8,.03,-.4);
+      dome(g,.25,MAT.terra,-.8,.43,-.4); dome(g,.25,MAT.terra,.8,.43,-.4);
+      for(let i=0;i<5;i++) cyl(g,.04,.045,.42,8,MAT.marble,-.6+i*.3,.03,.18);
+      box(g,1.4,.06,.12,MAT.marble,0,.45,.18);
+      box(g,1.3,.08,.56,MAT.marble,0,.03,.6); box(g,1.16,.01,.44,MAT.water,0,.11,.6);
+      break;
+    }
+    case 'barracks': {
+      box(g,1.92,.02,1.92,MAT.sand);
+      box(g,1.9,.32,.1,MAT.stone,0,0,-.9); box(g,.1,.32,1.9,MAT.stone,-.9,0,0); box(g,.1,.32,1.9,MAT.stone,.9,0,0);
+      box(g,.7,.32,.1,MAT.stone,-.6,0,.9); box(g,.7,.32,.1,MAT.stone,.6,0,.9);
+      for(const [x,z] of [[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]]){ box(g,.26,.52,.26,MAT.stoneDark,x,0,z); pyr(g,.3,.14,MAT.terra,x,.52,z); }
+      for(const [x,z] of [[-.4,-.4],[.2,-.45],[-.45,.2]]) pyr(g,.4,.34,MAT.cloth4,x,.02,z);
+      cyl(g,.02,.02,.9,6,MAT.wood,.35,.02,.3); box(g,.26,.18,.01,MAT.red,.48,.66,.3); sph(g,.06,MAT.gold,.35,.95,.3);
+      break;
+    }
+    case 'forum': {
+      box(g,2.92,.04,2.92,MAT.marble2);
+      box(g,2.2,.6,.6,MAT.marble,0,.04,-1.05); gable(g,.7,.24,2.3,MAT.terra,0,.64,-1.05,Math.PI/2);
+      for(let i=0;i<8;i++) cyl(g,.04,.045,.5,8,MAT.marble,-.98+i*.28,.04,-.68);
+      for(let i=0;i<7;i++){ const z=-.45+i*.27; cyl(g,.04,.045,.5,8,MAT.marble,-1.25,.04,z); cyl(g,.04,.045,.5,8,MAT.marble,1.25,.04,z); }
+      box(g,.36,.06,1.95,MAT.terra,-1.25,.54,.36); box(g,.36,.06,1.95,MAT.terra,1.25,.54,.36);
+      box(g,.32,.3,.32,MAT.marble2,0,.04,.35); cyl(g,.07,.09,.32,8,MAT.gold,0,.34,.35); sph(g,.08,MAT.gold,0,.72,.35);
+      box(g,.6,.2,.3,MAT.marble2,0,.04,1.2);
+      break;
+    }
+    case 'amphitheatre': {
+      const a = new THREE.Group(); a.scale.z = .8; g.add(a);
+      const outer = MAT.ochre;
+      mesh(a, cached('amO',()=>new THREE.CylinderGeometry(1.42,1.42,.78,36,1,true).translate(0,.39,0)), new THREE.MeshStandardMaterial({color:0xd8b17c,roughness:.95,flatShading:true,side:THREE.DoubleSide}));
+      mesh(a, cached('amS',()=>new THREE.CylinderGeometry(1.4,.72,.74,36,4,true).translate(0,.37,0)), new THREE.MeshStandardMaterial({color:0xcfc3ad,roughness:.95,flatShading:true,side:THREE.DoubleSide}));
+      cyl(a,.74,.74,.04,28,MAT.sand,0,0,0);
+      for(let i=0;i<28;i++){ const t=i/28*Math.PI*2, x=Math.sin(t)*1.425, z=Math.cos(t)*1.425;
+        box(a,.12,.2,.02,MAT.win,x,.08,z,t); box(a,.12,.18,.02,MAT.win,x,.44,z,t); }
+      for(let i=0;i<8;i++){ const t=i/8*Math.PI*2; cyl(a,.015,.015,.25,4,MAT.wood,Math.sin(t)*1.4,.78,Math.cos(t)*1.4); }
+      void outer;
+      break;
+    }
+    case 'bulldoze': {
+      box(g,.8,.04,.8,MAT.soil); box(g,.06,.5,.06,MAT.wood,0,.04,0,Math.PI/4); box(g,.4,.08,.1,MAT.stoneDark,0,.5,0,Math.PI/4);
+      break;
+    }
+  }
+  return g;
+}
+function makeTree(kind){
+  const g = new THREE.Group();
+  const n = 1 + (rand()<.5 ? 1 : 0);
+  for(let i=0;i<n;i++){
+    const x=(rand()-.5)*.5, z=(rand()-.5)*.5, s=.8+rand()*.45;
+    if(kind<.5){ cyl(g,.03,.035,.1,5,MAT.wood,x,0,z); const c=mesh(g,cached('cyp',()=>new THREE.ConeGeometry(.12,.7,7).translate(0,.35,0)),MAT.cypress,x,.08,z); c.scale.setScalar(s); }
+    else { cyl(g,.03,.04,.42*s,5,MAT.wood,x,0,z); const c=sph(g,.28,MAT.leaf,x,.46*s,z,.42); c.scale.x=c.scale.z=s; }
+  }
+  return g;
+}
+
+/* ---------- Map generation ---------- */
+function genMap(seed){
+  const R = mulberry32(seed); rand = R;
+  terrain = new Uint8Array(W*H); treeFlag = new Uint8Array(W*H); occ = new Int32Array(W*H);
+  const ph=R()*6.28, ph2=R()*6.28, base=7+R()*3;
+  riverP={base,ph,ph2};
+  let prev=null;
+  for(let y=0;y<H;y++){
+    const cx = base + Math.sin(y*.21+ph)*2.6 + Math.sin(y*.53+ph2)*.9;
+    const x0 = Math.floor(cx);
+    const lo = prev===null?x0:Math.min(prev,x0), hi = prev===null?x0:Math.max(prev,x0);
+    for(let x=lo;x<=hi+1;x++) if(x>=0&&x<W) terrain[y*W+x]=1;
+    prev=x0;
+  }
+  const rocks = [[24+R()*4,3+R()*3,3.2],[25+R()*3,25+R()*3,2.4]];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    for(const [rx,ry,rr] of rocks){ if(terrain[y*W+x]===0 && Math.hypot(x-rx,y-ry) < rr*(.7+R()*.5)) terrain[y*W+x]=2; }
+  }
+  // water distance
+  waterDist = new Int16Array(W*H).fill(99); const q=[];
+  for(let i=0;i<W*H;i++) if(terrain[i]===1){waterDist[i]=0;q.push(i);}
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i/W)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(waterDist[j]>waterDist[i]+1){waterDist[j]=waterDist[i]+1;q.push(j);}}}
+  const a1=R()*6,a2=R()*6,a3=R()*6;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x; if(terrain[i]!==0) continue;
+    if(Math.max(Math.abs(x-16),Math.abs(y-16))<=3) continue;
+    const f=Math.sin(x*.33+a1)+Math.sin(y*.29+a2)+Math.sin((x+y)*.19+a3);
+    if((f>1.25 && R()<.75) || R()<.035) treeFlag[i]=1;
+  }
+}
+
+function buildTerrain(){
+  if(terrainG){ world.remove(terrainG); terrainG.traverse(o=>{ if(o.geometry && o.userData.own) o.geometry.dispose(); }); }
+  if(treeG) world.remove(treeG);
+  terrainG = new THREE.Group(); treeG = new THREE.Group(); world.add(terrainG); world.add(treeG);
+  const pos=[], col=[], c=new THREE.Color(), R=mulberry32(S.seed+7);
+  const quad=(x0,z0,x1,z1,y,cl)=>{pos.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);for(let k=0;k<6;k++)col.push(cl.r,cl.g,cl.b);};
+  const wall=(xa,za,xb,zb,cl)=>{pos.push(xa,0,za,xa,-.35,za,xb,-.35,zb,xa,0,za,xb,-.35,zb,xb,0,zb);for(let k=0;k<6;k++)col.push(cl.r,cl.g,cl.b);};
+  const dry=new THREE.Color(0xa7a95f), lush=new THREE.Color(0x6e9a45), bank=new THREE.Color(0xc2b37a), bed=new THREE.Color(0x6f6a4e), rockC=new THREE.Color(0x968d7c), earth=new THREE.Color(0x8a6c48);
+  const ox=-W/2, oz=-H/2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x, t=terrain[i];
+    if(t===1){
+      const bc=bed.clone().lerp(R()<.5?bank:earth,R()*.35); quad(x+ox,y+oz,x+1+ox,y+1+oz,-.35,bc);
+      for(const [dx,dy,xa,za,xb,zb] of [[1,0,1,0,1,1],[-1,0,0,1,0,0],[0,1,1,1,0,1],[0,-1,0,0,1,0]]){
+        const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue;
+        if(terrain[ny*W+nx]!==1) wall(x+xa+ox,y+za+oz,x+xb+ox,y+zb+oz,earth);
+      }
+      continue;
+    }
+    if(t===2) c.copy(rockC); else if(waterDist[i]===1) c.copy(bank).lerp(lush,.35);
+    else { const k=clamp(1-(waterDist[i]-1)/7,0,1); c.copy(dry).lerp(lush,k); }
+    const v=(R()-.5)*.06 + ((x+y)%2?0.015:-0.015); c.r+=v; c.g+=v; c.b+=v*.6;
+    quad(x+ox,y+oz,x+1+ox,y+1+oz,0,c);
+  }
+  const outer=new THREE.Color(0x8e9358), F=60;
+  quad(-F,-F,F,oz,0,outer); quad(-F,H+oz,F,F,0,outer); quad(-F,oz,ox,H+oz,0,outer); quad(W+ox,oz,F,H+oz,0,outer);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.computeVertexNormals();
+  const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));
+  ground.receiveShadow=true; ground.userData.own=true; terrainG.add(ground);
+  waterMesh=makeWater(); terrainG.add(waterMesh);
+  addRiverLife(R);
+  // rocks
+  rand=R;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(terrain[y*W+x]!==2) continue;
+    const n=1+((R()*3)|0);
+    for(let k=0;k<n;k++){
+      const m=mesh(terrainG,cached('rock',()=>new THREE.DodecahedronGeometry(.28,0)),MAT.rock,x+ox+.5+(R()-.5)*.5,.05,y+oz+.5+(R()-.5)*.5);
+      m.scale.set(.6+R()*.8,.4+R()*.9,.6+R()*.8); m.rotation.set(R()*3,R()*3,R()*3);
+    }
+  }
+  treeMeshes=new Map();
+  for(let i=0;i<W*H;i++) if(treeFlag[i]) addTreeMesh(i, R);
+  rand=Math.random;
+}
+let waterMesh, treeMeshes=new Map(), riverP={base:8,ph:0,ph2:0}, waterTex=null;
+
+/* ---------- River water ---------- */
+function makeWater(){
+  // Distance-to-bank field, 4 texels per tile: 0 at the bank, 1 about one tile into the channel
+  const RES=4, TW=W*RES, TH=H*RES, data=new Uint8Array(TW*TH*4);
+  for(let j=0;j<TH;j++)for(let i=0;i<TW;i++){
+    const px=(i+.5)/RES, py=(j+.5)/RES, tx=Math.floor(px), ty=Math.floor(py);
+    let v=0;
+    if(terrain[ty*W+tx]===1){
+      let best=2;
+      for(let y=ty-3;y<=ty+3;y++)for(let x=tx-3;x<=tx+3;x++){
+        if(x<0||x>=W) { if(x<0||x>=W){ const dx=x<0?px:W-px; best=Math.min(best,dx); } continue; }
+        if(y<0||y>=H) continue;
+        if(terrain[y*W+x]===1) continue;
+        const dx=Math.max(x-px,0,px-(x+1)), dy=Math.max(y-py,0,py-(y+1));
+        best=Math.min(best,Math.hypot(dx,dy));
+      }
+      v=Math.min(1,best/1.05);
+    }
+    const k=(j*TW+i)*4; data[k]=Math.round(v*255); data[k+1]=data[k+2]=0; data[k+3]=255;
+  }
+  if(waterTex) waterTex.dispose();
+  waterTex=new THREE.DataTexture(data,TW,TH,THREE.RGBAFormat);
+  waterTex.magFilter=waterTex.minFilter=THREE.LinearFilter; waterTex.wrapS=waterTex.wrapT=THREE.ClampToEdgeWrapping; waterTex.needsUpdate=true;
+  const uniforms=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uRiver:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()}}]);
+  uniforms.uDepth={value:waterTex};
+  uniforms.uRiver.value.set(riverP.base,riverP.ph,riverP.ph2);
+  uniforms.uSun.value.copy(sun.position).normalize();
+  const mat=new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,fog:true,
+    vertexShader:`
+      varying vec3 vW;
+      #include <fog_pars_vertex>
+      void main(){
+        vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz;
+        vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader:`
+      precision highp float;
+      uniform float uTime; uniform sampler2D uDepth; uniform vec3 uRiver; uniform vec3 uSun;
+      varying vec3 vW;
+      #include <fog_pars_fragment>
+      float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
+      float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.03+vec2(1.7,9.2); a*=0.5; } return v; }
+      float waves(vec2 rc){
+        float a=fbm(vec2(rc.x*2.2, rc.y*0.9-uTime*0.55));
+        float b=fbm(vec2(rc.x*4.0+5.0, rc.y*1.9-uTime*0.95));
+        return a*0.6+b*0.4;
+      }
+      void main(){
+        vec2 uv=vec2((vW.x+${W/2}.0)/${W}.0, (vW.z+${H/2}.0)/${H}.0);
+        float d=texture2D(uDepth,uv).r;
+        if(d<0.002) discard;
+        float yy=vW.z+${H/2}.0-0.5;
+        float cx=uRiver.x+sin(yy*0.21+uRiver.y)*2.6+sin(yy*0.53+uRiver.z)*0.9-${W/2}.0+0.5;
+        vec2 rc=vec2(vW.x-cx, vW.z);
+        float w=waves(rc);
+        float e=0.06;
+        float wx=waves(rc+vec2(e,0.0))-w, wz=waves(rc+vec2(0.0,e))-w;
+        vec3 n=normalize(vec3(-wx*7.0,1.0,-wz*7.0));
+        vec3 silt=vec3(0.50,0.54,0.38), shallow=vec3(0.28,0.58,0.54), mid=vec3(0.16,0.44,0.55), deep=vec3(0.06,0.23,0.37);
+        vec3 col=mix(silt,shallow,smoothstep(0.0,0.3,d));
+        col=mix(col,mid,smoothstep(0.25,0.65,d));
+        col=mix(col,deep,smoothstep(0.6,1.0,d));
+        float patchN=fbm(rc*vec2(0.7,0.28)-vec2(0.0,uTime*0.18));
+        col*=0.88+0.24*patchN;
+        col=mix(col,col*vec3(0.85,1.08,0.92),smoothstep(0.5,0.72,patchN));
+        float streak=smoothstep(0.58,0.8,w);
+        col+=vec3(0.55,0.72,0.78)*streak*0.2*(0.35+d);
+        vec3 V=normalize(cameraPosition-vW), L=normalize(uSun);
+        col*=0.78+0.22*max(dot(n,L),0.0);
+        vec3 Hh=normalize(L+V);
+        float spec=pow(max(dot(n,Hh),0.0),110.0)*1.5;
+        float fres=pow(1.0-max(dot(n,V),0.0),3.0);
+        col=mix(col,vec3(0.78,0.87,0.92),fres*0.35);
+        col+=vec3(1.0,0.95,0.84)*spec;
+        float fn=noise(vec2(rc.x*7.0, rc.y*3.0-uTime*1.3));
+        float foam=(1.0-smoothstep(0.0,0.14+0.1*fn,d))*(0.5+0.5*fn);
+        col=mix(col,vec3(0.93,0.95,0.92),foam*0.8);
+        float alpha=max(mix(0.7,0.96,smoothstep(0.0,0.6,d)),foam*0.9);
+        gl_FragColor=vec4(col,alpha);
+        #include <fog_fragment>
+      }`
+  });
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H,1,1).rotateX(-Math.PI/2),mat);
+  m.position.y=-.1; m.userData.own=true; m.renderOrder=1;
+  return m;
+}
+function addRiverLife(R){
+  const reedG=cached('reed',()=>new THREE.ConeGeometry(.016,.38,4).translate(0,.19,0));
+  const padG=cached('pad',()=>new THREE.CylinderGeometry(.065,.065,.006,9));
+  const reedM=[M(0x6f8a3a),M(0x8a9a44),M(0xb39a5a)], padM=M(0x557f36), bloom=M(0xe8a9b8);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(terrain[y*W+x]!==1) continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H||terrain[ny*W+nx]===1) continue;
+      if(R()<.4){
+        const n=3+((R()*5)|0);
+        for(let k=0;k<n;k++){
+          const along=R(), off=.04+R()*.14;
+          let px=x+.5, pz=y+.5;
+          if(dx){ px=x+(dx>0?1-off:off); pz=y+along; } else { pz=y+(dy>0?1-off:off); px=x+along; }
+          const r=new THREE.Mesh(reedG,reedM[(R()*3)|0]); r.position.set(px-W/2,-.12,pz-H/2);
+          r.scale.set(1,.7+R()*.8,1); r.rotation.set((R()-.5)*.25,0,(R()-.5)*.25); r.castShadow=true; terrainG.add(r);
+        }
+      } else if(R()<.25){
+        const n=2+((R()*3)|0);
+        for(let k=0;k<n;k++){
+          const along=R(), off=.12+R()*.2;
+          let px, pz;
+          if(dx){ px=x+(dx>0?1-off:off); pz=y+along; } else { pz=y+(dy>0?1-off:off); px=x+along; }
+          const p=new THREE.Mesh(padG,padM); p.position.set(px-W/2,-.094,pz-H/2); p.scale.setScalar(.7+R()*.6); terrainG.add(p);
+          if(R()<.3){ const b=new THREE.Mesh(cached('s0.025',()=>new THREE.SphereGeometry(.025,6,4)),bloom); b.position.set(px-W/2,-.08,pz-H/2); terrainG.add(b); }
+        }
+      }
+    }
+  }
+}
+function addTreeMesh(i, R){
+  const x=i%W, y=(i/W)|0;
+  const kind = R ? R() : rand();
+  const t=makeTree(kind); t.position.set(x-W/2+.5,0,y-H/2+.5); treeG.add(t); treeMeshes.set(i,t);
+}
+function removeTree(i){ treeFlag[i]=0; const m=treeMeshes.get(i); if(m){ treeG.remove(m); treeMeshes.delete(i);} }
+
+/* ---------- Buildings ---------- */
+let nextId=1;
+const center = b => { const s=B[b.type].size; return {x:b.x+s/2, y:b.y+s/2}; };
+function setMesh(b, animate){
+  if(b.mesh) buildG.remove(b.mesh);
+  const m = makeModel(b.type, b.level);
+  const c = center(b);
+  m.position.set(c.x-W/2, 0, c.y-H/2);
+  m.rotation.y = (b.rot||0)*Math.PI/2;
+  m.userData.born = animate ? performance.now() : 0;
+  if(animate) m.scale.set(1,.01,1);
+  b.mesh = m; buildG.add(m);
+}
+function footprint(type,x,y){ const s=B[type].size, out=[]; for(let j=0;j<s;j++)for(let i=0;i<s;i++) out.push([x+i,y+j]); return out; }
+function check(type,x,y){
+  const d=B[type]; let trees=0;
+  for(const [tx,ty] of footprint(type,x,y)){
+    if(tx<0||ty<0||tx>=W||ty>=H) return {ok:false,why:'Outside your province'};
+    const i=ty*W+tx;
+    if(terrain[i]===1) return {ok:false,why:'Cannot build on the river'};
+    if(terrain[i]===2) return {ok:false,why:'Rocky ground'};
+    if(occ[i]) return {ok:false,why:'Something is already built here'};
+    if(treeFlag[i]) trees++;
+  }
+  if(d.rank && S.rankIdx < d.rank) return {ok:false,why:`Unlocks at the rank of ${RANKS[d.rank].n}`};
+  const cost = d.cost + trees*5;
+  if(S.gold < cost) return {ok:false,why:`Needs ${cost} denarii`,cost};
+  return {ok:true,cost,trees};
+}
+function addBuilding(type,x,y,level=1,rot=null,animate=true){
+  const b={id:nextId++,type,x,y,level,rot:rot===null?((rand()*4)|0):rot};
+  if(type!=='house' && type!=='road' && rot===null) b.rot=0;
+  for(const [tx,ty] of footprint(type,x,y)){ const i=ty*W+tx; occ[i]=b.id; if(treeFlag[i]) removeTree(i); }
+  buildings.push(b); byId.set(b.id,b); setMesh(b,animate);
+  if(type==='road') roadSet.add(y*W+x);
+  return b;
+}
+function removeBuilding(b){
+  for(const [tx,ty] of footprint(b.type,b.x,b.y)) occ[ty*W+tx]=0;
+  if(b.mesh) buildG.remove(b.mesh);
+  buildings=buildings.filter(o=>o!==b); byId.delete(b.id);
+  if(b.type==='road') roadSet.delete(b.y*W+b.x);
+  if(selected===b) select(null);
+}
+const roadSet=new Set();
+
+function tryPlace(type,tx,ty,quiet){
+  const s=B[type].size, x=tx-Math.floor((s-1)/2), y=ty-Math.floor((s-1)/2);
+  const r=check(type,x,y);
+  if(!r.ok){ if(!quiet) warn(r.why); return false; }
+  S.gold-=r.cost; addBuilding(type,x,y);
+  if(type==='house'){ cityCalc(); }
+  updateHUD(); updateTools();
+  return true;
+}
+function demolishAt(tx,ty){
+  if(tx<0||ty<0||tx>=W||ty>=H) return;
+  const i=ty*W+tx;
+  if(occ[i]){ const b=byId.get(occ[i]); removeBuilding(b); cityCalc(); if(S.pop>lastCity.cap){ S.pop=lastCity.cap; } updateHUD(); return; }
+  if(treeFlag[i]){ if(S.gold<5){ warn('Clearing trees costs 5 denarii'); return; } S.gold-=5; removeTree(i); updateHUD(); }
+}
+
+/* ---------- City calculations ---------- */
+function cityCalc(){
+  const svc={well:[],fountain:[],market:[],temple:[],statue:[],baths:[],amphitheatre:[]}, cnt={};
+  const houses=[]; let jobs=0, upkeep=0, cap=0;
+  for(const b of buildings){ cnt[b.type]=(cnt[b.type]||0)+1; const d=B[b.type]; jobs+=d.jobs||0; upkeep+=d.upkeep||0; if(svc[b.type]) svc[b.type].push(b); if(b.type==='house'){houses.push(b); cap+=HL[b.level].cap;} }
+  const near=(list,h)=>{const c=center(h);return list.some(s=>{const d=center(s);return Math.hypot(c.x-d.x,c.y-d.y)<=B[s.type].radius+.01;});};
+  const cov={water:0,road:0,market:0,temple:0,statue:0,baths:0,amph:0};
+  for(const h of houses){
+    const i=h.y*W+h.x;
+    const c={
+      water: waterDist[i]<=2 || near(svc.well,h) || near(svc.fountain,h),
+      road: [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const x=h.x+dx,y=h.y+dy;return x>=0&&y>=0&&x<W&&y<H&&roadSet.has(y*W+x);}),
+      market: near(svc.market,h), temple: near(svc.temple,h), statue: near(svc.statue,h), baths: near(svc.baths,h), amph: near(svc.amphitheatre,h)
+    };
+    h.cov=c; const w=HL[h.level].cap;
+    for(const k in cov) if(c[k]) cov[k]+=w;
+  }
+  for(const k in cov) cov[k] = cap? cov[k]/cap : 0;
+  const workforce=Math.floor(S.pop*.55);
+  const staff = jobs? Math.min(1, workforce/jobs) : 1;
+  let farmOut=0;
+  for(const b of buildings) if(b.type==='farm'){
+    const fert = footprint('farm',b.x,b.y).some(([x,y])=>waterDist[y*W+x]<=3);
+    b.fertile=fert; farmOut += 16*(fert?1.5:1);
+  }
+  farmOut *= staff * (S.drought>0?.5:1);
+  lastCity={houses,cnt,jobs,upkeep,cap,cov,workforce,staff,farmOut,svc};
+  return lastCity;
+}
+function houseTarget(h){
+  const c=h.cov; if(!c) return 1;
+  if(!(c.water&&c.road)) return 1;
+  if(!c.market) return 2;
+  if(!(c.temple&&c.baths) || S.happiness<50) return 3;
+  return 4;
+}
+const absMonth = () => (S.year-START_YEAR)*12 + S.month;
+
+/* ---------- Monthly tick ---------- */
+function tick(){
+  S.month++;
+  if(S.month>11){ S.month=0; S.year++; }
+  let city=cityCalc();
+  // houses evolve
+  let changed=false;
+  for(const h of city.houses){
+    const t=houseTarget(h);
+    if(t>h.level && Math.random()<.6){ h.level++; setMesh(h,true); changed=true; if(h.level>=3 && !S.flags['l'+h.level]){ S.flags['l'+h.level]=1; log(`The first ${HL[h.level].name} rises in ${S.city}.`,'good'); } }
+    else if(t<h.level){ h.level--; setMesh(h,false); changed=true; }
+  }
+  if(changed) city=cityCalc();
+  // food
+  const cons = S.pop*.5;
+  S.grain += city.farmOut - cons;
+  let starving=false, deficit=0;
+  if(S.grain<0){ deficit=-S.grain; S.grain=0; starving=true; }
+  const store = 120 + (city.cnt.farm||0)*80;
+  let sale=0; if(S.grain>store){ sale=(S.grain-store)*.5; S.grain=store; }
+  // money
+  const taxInc = S.pop*S.tax/100*2.2*(1+.25*city.cov.market*city.staff)*((city.cnt.forum||0)?1.1:1);
+  S.gold += taxInc + sale - city.upkeep;
+  // happiness
+  const unemp = S.pop>0 ? Math.max(0,(city.workforce-city.jobs)/Math.max(1,city.workforce)) : 0;
+  let t = 42 + 14*city.cov.temple*city.staff + 8*city.cov.market + 10*city.cov.baths*city.staff + 24*city.cov.amph*city.staff + 7*city.cov.statue + 5*city.cov.water;
+  t -= Math.max(0,S.tax-8)*2.4; t += Math.max(0,8-S.tax)*1.3;
+  if(starving) t-=25; if(unemp>.25 && S.pop>20) t-=8; if(S.gold<0) t-=6;
+  t += S.festival; S.festival=Math.max(0,S.festival-4);
+  t -= S.plague; S.plague=Math.max(0,S.plague-3);
+  S.happiness = clamp(S.happiness + (clamp(t,0,100)-S.happiness)*.25, 0, 100);
+  // population
+  const before=S.pop;
+  if(starving){ S.pop -= Math.max(1,Math.round(deficit*.5)); if(!S.warnedStarve){ toast('Famine','The granary is empty. Citizens are starving and leaving.','bad'); S.warnedStarve=true;} }
+  else { S.warnedStarve=false;
+    if(S.happiness<28){ S.pop -= Math.max(1,Math.round(S.pop*.05)); }
+    else if(S.pop<city.cap){ S.pop = Math.min(city.cap, S.pop + Math.max(1,Math.round((city.cap-S.pop)*.3*(S.happiness/65)))); }
+  }
+  if(S.pop>city.cap) S.pop=city.cap;
+  S.pop=Math.max(0,Math.round(S.pop));
+  S.peak=Math.max(S.peak,S.pop);
+  // favor
+  const yrs=S.year-START_YEAR;
+  let f = Math.min(3,city.cnt.temple||0)*.35*city.staff + ((city.cnt.forum||0)?1.2*city.staff:0) + (S.happiness-50)/45 - .2 - .05*Math.min(yrs,12);
+  if(starving) f-=2; if(S.gold<0) f-=2; if(S.pop<before-2) f-=.5;
+  S.favor = clamp(S.favor+f,0,100);
+  S.drought=Math.max(0,S.drought-1);
+  S.last={tax:taxInc,sale,up:city.upkeep,net:taxInc+sale-city.upkeep,prod:city.farmOut,cons,store};
+  // tribute
+  if(S.month===0) payTribute();
+  else if(S.month===10) toast('Tribute soon',`Rome expects about ${tributeDue()} denarii in Ianuarius.`,'');
+  // rank
+  while(S.rankIdx<RANKS.length-1 && S.peak>=RANKS[S.rankIdx+1].p){ S.rankIdx++; S.favor=clamp(S.favor+5,0,100); toast('Promotion',`The Senate names you ${RANKS[S.rankIdx].n}.`,'good'); log(`You were promoted to ${RANKS[S.rankIdx].n}.`,'good'); updateTools(); }
+  // edicts and events
+  edictTick();
+  if(absMonth()>5 && Math.random()<.08) randomEvent();
+  if(Math.random()<.5) syncWalkers();
+  // game over
+  if(S.pop<=0) return gameOver('pop');
+  if(S.favor<=0) return gameOver('favor');
+  updateHUD();
+  if(S.month===0) saveGame();
+}
+function tributeDue(){ const y=S.year+(S.month===0?0:1)-START_YEAR; return Math.round(25 + 18*Math.pow(Math.max(1,y),1.25) + S.pop*.3); }
+function payTribute(){
+  const due=tributeDue();
+  if(S.gold>=due){ S.gold-=due; S.favor=clamp(S.favor+6,0,100); toast('Tribute paid',`${due} denarii sent to Rome. The Senate is pleased.`,'good'); log(`Paid ${due} denarii in tribute.`,'good'); }
+  else { const paid=Math.max(0,Math.floor(S.gold)); const short=due-paid; S.gold-=paid; const hit=Math.round(5+20*short/due); S.favor=clamp(S.favor-hit,0,100); toast('Tribute short',`You sent only ${paid} of ${due} denarii. Favor −${hit}.`,'bad'); log(`Tribute short by ${short} denarii. Favor −${hit}.`,'bad'); }
+}
+
+/* ---------- Edicts ---------- */
+const EDICT_BUILDS=['market','temple','baths','barracks','forum','amphitheatre','fountain'];
+function edictProgress(e){
+  const c=lastCity||cityCalc();
+  switch(e.kind){
+    case 'pop': return {cur:S.pop,target:e.target};
+    case 'build': return {cur:c.cnt[e.what]||0,target:e.target};
+    case 'level': return {cur:c.houses.filter(h=>h.level>=3).length,target:e.target};
+    case 'happy': return {cur:Math.round(S.happiness),target:e.target};
+    case 'grain': return {cur:Math.floor(S.grain),target:e.target};
+  }
+}
+function edictText(e){
+  switch(e.kind){
+    case 'pop': return `Grow ${S.city} to ${e.target} citizens.`;
+    case 'build': return e.target>1?`Have ${e.target} ${B[e.what].name}s standing.`:`Build a ${B[e.what].name} (${B[e.what].latin}).`;
+    case 'level': return `House citizens in ${e.target} Insulae or better.`;
+    case 'happy': return `Raise happiness to ${e.target}.`;
+    case 'grain': return `Store ${e.target} grain in the granary.`;
+  }
+}
+function newEdict(){
+  const c=lastCity||cityCalc(), opts=[];
+  opts.push({kind:'pop',target:Math.ceil((S.pop*1.4+25)/10)*10,months:24});
+  const bs=EDICT_BUILDS.filter(t=>{const d=B[t];return (!d.rank||S.rankIdx>=d.rank) && (c.cnt[t]||0)<((t==='forum'||t==='amphitheatre')?1:2) && d.cost<=S.gold+400+S.pop*3;});
+  if(bs.length){ const w=bs[(Math.random()*bs.length)|0]; opts.push({kind:'build',what:w,target:(c.cnt[w]||0)+1,months:w==='amphitheatre'?36:18}); }
+  if((c.cnt.market||0)>0) opts.push({kind:'level',target:c.houses.filter(h=>h.level>=3).length+2,months:24});
+  if(S.happiness<62) opts.push({kind:'happy',target:65,months:14});
+  if((c.cnt.farm||0)>0) opts.push({kind:'grain',target:Math.min(120+(c.cnt.farm||0)*80, Math.ceil((S.grain+90)/10)*10),months:12});
+  const e=opts[(Math.random()*opts.length)|0];
+  e.deadline=absMonth()+e.months; e.reward=Math.round(60+S.pop*.4);
+  S.edict=e;
+  showModal(`<div class="eyebrow">Senatus consultum</div><h2>An edict from Rome</h2><p><b>${edictText(e)}</b></p><p class="small">You have ${e.months} months, until ${MONTHS[e.deadline%12]} AD ${START_YEAR+Math.floor(e.deadline/12)}. Success brings +12 favor and ${e.reward} denarii. Failure costs 12 favor.</p><div class="acts"><button class="btn primary" id="mOk">By your command</button></div>`);
+  $('mOk').onclick=closeModal;
+}
+function edictTick(){
+  if(!S.edict){ if(absMonth()>=S.nextEdict) newEdict(); return; }
+  const e=S.edict, p=edictProgress(e);
+  if(p.cur>=p.target){ S.favor=clamp(S.favor+12,0,100); S.gold+=e.reward; toast('Edict fulfilled',`${edictText(e)} Favor +12, ${e.reward} denarii.`,'good'); log(`Fulfilled the edict: ${edictText(e)}`,'good'); S.edict=null; S.nextEdict=absMonth()+14+((Math.random()*8)|0); }
+  else if(absMonth()>=e.deadline){ S.favor=clamp(S.favor-12,0,100); toast('Edict failed','The Senate notes your failure. Favor −12.','bad'); log(`Failed the edict: ${edictText(e)}`,'bad'); S.edict=null; S.nextEdict=absMonth()+12+((Math.random()*8)|0); }
+}
+
+/* ---------- Events ---------- */
+function randomEvent(){
+  const c=lastCity, yrs=S.year-START_YEAR;
+  const evs=[
+    ()=>{ const dry=c.houses.filter(h=>!h.cov.water); if(!c.houses.length) return;
+      if(!dry.length){ toast('Fire contained','A blaze broke out, but water was close. The vigiles put it out.','good'); return; }
+      const h=dry[(Math.random()*dry.length)|0]; removeBuilding(h); cityCalc(); S.pop=Math.min(S.pop,lastCity.cap); S.happiness-=4;
+      toast('Fire!','A house without water burned to the ground.','bad'); log('A fire destroyed a house. Wells prevent this.','bad'); },
+    ()=>{ if(S.pop<25) return; const loss=Math.round(S.pop*.14*(1-c.cov.baths*.85)); S.pop=Math.max(0,S.pop-loss); S.plague=12;
+      toast('Plague',loss>2?`Sickness took ${loss} citizens.${c.cov.baths<.5?' Baths would help.':''}`:'Sickness passed, held back by the baths.', loss>2?'bad':'good'); if(loss>2) log(`Plague killed ${loss} citizens.`,'bad'); },
+    ()=>{ if(yrs<2) return; const n=c.cnt.barracks||0; const loss=Math.round(Math.max(0,S.gold)*.35*Math.pow(.5,n));
+      if(n>=2||loss<5){ S.favor=clamp(S.favor+3,0,100); toast('Raid repelled','Barbarians tested the walls and fled from your soldiers.','good'); log('Your soldiers drove off a raid.','good'); }
+      else { S.gold-=loss; toast('Barbarian raid',`Raiders stole ${loss} denarii.${n?'':' A barracks would protect the treasury.'}`,'bad'); log(`Raiders stole ${loss} denarii.`,'bad'); } },
+    ()=>{ if(!(c.cnt.farm)) return; S.grain+=60; toast('Rich harvest','The fields gave generously: +60 grain.','good'); },
+    ()=>{ const g=Math.round(40+S.pop*.25); S.gold+=g; toast('Merchant caravan',`Traders from the East paid ${g} denarii in dues.`,'good'); log(`A caravan paid ${g} denarii.`,'good'); },
+    ()=>{ if(!(c.cnt.farm)) return; S.drought=3; toast('Drought','No rain for months. Farms yield half for 3 months.','bad'); log('Drought struck the fields.','bad'); },
+    ()=>{ if(S.pop<150) return; const ok=S.happiness>=60; S.favor=clamp(S.favor+(ok?10:-8),0,100);
+      toast('Imperial visit', ok?'The Emperor\'s legate admired your city. Favor +10.':'The Emperor\'s legate found your people sullen. Favor −8.', ok?'good':'bad'); log(ok?'An imperial legate praised the city.':'An imperial legate left unimpressed.', ok?'good':'bad'); }
+  ];
+  evs[(Math.random()*evs.length)|0]();
+}
+
+/* ---------- Walkers ---------- */
+let walkers=[];
+function syncWalkers(){
+  const roads=[...roadSet];
+  const target = roads.length>=3 ? Math.min(40, Math.floor(S.pop/10)) : 0;
+  while(walkers.length>target){ const w=walkers.pop(); walkG.remove(w.m); }
+  while(walkers.length<target){
+    const g=new THREE.Group();
+    cyl(g,.035,.045,.11,6,MAT.tunic[(Math.random()*MAT.tunic.length)|0],0,0,0); sph(g,.032,MAT.ochre,0,.14,0);
+    g.children.forEach(m=>m.castShadow=false);
+    const s=roads[(Math.random()*roads.length)|0];
+    const w={m:g,a:s,b:s,t:1,sp:.5+Math.random()*.4}; walkG.add(g); walkers.push(w);
+  }
+}
+function stepWalkers(dt){
+  for(const w of walkers){
+    w.t+=dt*w.sp;
+    if(w.t>=1){
+      if(!roadSet.has(w.b)){ const r=[...roadSet]; if(!r.length) continue; w.b=r[(Math.random()*r.length)|0]; }
+      const x=w.b%W, y=(w.b/W)|0, n=[];
+      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(roadSet.has(j))n.push(j);}
+      const opts=n.filter(j=>j!==w.a);
+      const nx=opts.length?opts[(Math.random()*opts.length)|0]:(n.length?n[0]:w.b);
+      w.a=w.b; w.b=nx; w.t=0;
+    }
+    const ax=w.a%W, ay=(w.a/W)|0, bx=w.b%W, by=(w.b/W)|0, t=Math.min(1,w.t);
+    w.m.position.set(ax+(bx-ax)*t-W/2+.5, .035, ay+(by-ay)*t-H/2+.5);
+    if(ax!==bx||ay!==by) w.m.rotation.y=Math.atan2(bx-ax,by-ay);
+  }
+}
+
+/* ---------- Camera ---------- */
+const cam={tx:0,tz:0,dist:20,yaw:Math.PI*.22,yawT:Math.PI*.22};
+const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0), ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+function updateCamera(){
+  cam.dist=clamp(cam.dist,6,46);
+  cam.tx=clamp(cam.tx,-W/2,W/2); cam.tz=clamp(cam.tz,-H/2,H/2);
+  const k=(cam.dist-6)/40, pitch=.78+k*.42;
+  const r=Math.cos(pitch)*cam.dist;
+  camera.position.set(cam.tx+Math.sin(cam.yaw)*r, Math.sin(pitch)*cam.dist, cam.tz+Math.cos(cam.yaw)*r);
+  camera.lookAt(cam.tx,0,cam.tz);
+}
+function groundAt(cx,cy){
+  const r=cv.getBoundingClientRect();
+  ndc.set(((cx-r.left)/r.width)*2-1, -((cy-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc,camera);
+  const p=new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane,p)?p:null;
+}
+function tileAt(cx,cy){ const p=groundAt(cx,cy); if(!p) return null; return {x:Math.floor(p.x+W/2), y:Math.floor(p.z+H/2)}; }
+function resize(){ const w=window.innerWidth, h=window.innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov = w<h ? 55 : 40; camera.updateProjectionMatrix(); }
+window.addEventListener('resize',resize);
+
+/* ---------- Hover / ghost ---------- */
+const hoverMat=new THREE.MeshBasicMaterial({color:0xf2cd75,transparent:true,opacity:.35,depthWrite:false});
+const hover=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),hoverMat); hover.position.y=.05; hover.visible=false; scene.add(hover);
+const ringMat=new THREE.MeshBasicMaterial({color:0xf2cd75,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2),ringMat); ring.position.y=.06; ring.visible=false; scene.add(ring);
+const ghostOk=new THREE.MeshBasicMaterial({color:0x9ad472,transparent:true,opacity:.55,depthWrite:false});
+const ghostBad=new THREE.MeshBasicMaterial({color:0xea5f4f,transparent:true,opacity:.55,depthWrite:false});
+let ghost=null, hoverTile=null;
+function setGhost(type){
+  if(ghost){ scene.remove(ghost); ghost=null; }
+  if(!type || type==='bulldoze') return;
+  ghost=makeModel(type,1); ghost.traverse(o=>{ if(o.isMesh){ o.material=ghostOk; o.castShadow=false; o.receiveShadow=false; } }); ghost.visible=false; scene.add(ghost);
+}
+function updateHover(cx,cy){
+  const t=tileAt(cx,cy); hoverTile=t;
+  if(!t || t.x<0||t.y<0||t.x>=W||t.y>=H){ hover.visible=false; if(ghost) ghost.visible=false; if(tool) ring.visible=false; return; }
+  const type=tool||null, s=type?B[type].size:1;
+  const x=t.x-Math.floor((s-1)/2), y=t.y-Math.floor((s-1)/2);
+  const cxw=x+s/2-W/2, czw=y+s/2-H/2;
+  hover.visible=true; hover.scale.set(s,1,s); hover.position.set(cxw,.05,czw);
+  if(type && type!=='bulldoze'){
+    const ok=check(type,x,y).ok;
+    hoverMat.color.set(ok?0x9ad472:0xea5f4f);
+    if(ghost){ ghost.visible=true; ghost.position.set(cxw,0,czw); ghost.traverse(o=>{ if(o.isMesh) o.material=ok?ghostOk:ghostBad; }); }
+    const rad=B[type].radius;
+    if(rad){ ring.visible=true; ring.scale.set(rad,1,rad); ring.position.set(cxw,.06,czw); } else ring.visible=false;
+  } else if(type==='bulldoze'){ hoverMat.color.set(0xea5f4f); }
+  else hoverMat.color.set(0xf2cd75);
+}
+
+/* ---------- Input ---------- */
+const ptrs=new Map(); let drag=null, pinch=null, lastPaint=-1;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  if(!running) return;
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ drag=null; const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,dist:cam.dist,grab:groundAt((a.x+b.x)/2,(a.y+b.y)/2)}; return; }
+  if(ptrs.size>2) return;
+  let mode;
+  if(e.button===2||e.button===1) mode='pan';
+  else if(e.shiftKey) mode='rotate';
+  else if(tool && PAINT.has(tool)) mode='paint';
+  else mode='pending';
+  drag={mode,sx:e.clientX,sy:e.clientY,lx:e.clientX,grab:groundAt(e.clientX,e.clientY),moved:false};
+  if(mode==='paint'){ lastPaint=-1; paintAt(e.clientX,e.clientY); }
+});
+cv.addEventListener('pointermove',e=>{
+  if(!running) return;
+  if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch && ptrs.size===2){
+    const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y)||1;
+    cam.dist=pinch.dist*pinch.d/d; updateCamera();
+    const m=groundAt((a.x+b.x)/2,(a.y+b.y)/2); if(m&&pinch.grab){cam.tx+=pinch.grab.x-m.x;cam.tz+=pinch.grab.z-m.z;updateCamera();}
+    return;
+  }
+  if(e.pointerType==='mouse' || drag) updateHover(e.clientX,e.clientY);
+  if(!drag) return;
+  if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7) drag.moved=true;
+  if(drag.mode==='pending'&&drag.moved) drag.mode='pan';
+  if(drag.mode==='pan'){ const p=groundAt(e.clientX,e.clientY); if(p&&drag.grab){ cam.tx+=drag.grab.x-p.x; cam.tz+=drag.grab.z-p.z; updateCamera(); } }
+  else if(drag.mode==='rotate'){ cam.yaw+= (e.clientX-drag.lx)*.008; cam.yawT=cam.yaw; drag.lx=e.clientX; updateCamera(); }
+  else if(drag.mode==='paint') paintAt(e.clientX,e.clientY);
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if(pinch){ if(ptrs.size<2){ pinch=null; drag=null; } return; }
+  if(drag && drag.mode==='pending' && !drag.moved && e.type==='pointerup') clickAt(e.clientX,e.clientY);
+  drag=null;
+}
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ hover.visible=false; if(ghost) ghost.visible=false; if(tool) ring.visible=false; } });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); if(!running) return; const before=groundAt(e.clientX,e.clientY); cam.dist*=Math.exp(e.deltaY*.0012); updateCamera(); const after=groundAt(e.clientX,e.clientY); if(before&&after){cam.tx+=before.x-after.x;cam.tz+=before.z-after.z;updateCamera();} },{passive:false});
+function paintAt(cx,cy){
+  const t=tileAt(cx,cy); if(!t) return; const i=t.y*W+t.x; if(i===lastPaint) return; lastPaint=i;
+  if(t.x<0||t.y<0||t.x>=W||t.y>=H) return;
+  if(tool==='road'){ if(!occ[i]) tryPlace('road',t.x,t.y,lastPaint!==i); }
+  else if(tool==='bulldoze') demolishAt(t.x,t.y);
+  updateHover(cx,cy);
+}
+function clickAt(cx,cy){
+  const t=tileAt(cx,cy); if(!t||t.x<0||t.y<0||t.x>=W||t.y>=H){ select(null); return; }
+  if(tool){ updateHover(cx,cy); tryPlace(tool,t.x,t.y); updateHover(cx,cy); return; }
+  const id=occ[t.y*W+t.x]; select(id?byId.get(id):null);
+}
+const keys=new Set();
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT' && e.target.type==='text') return;
+  if(!running) return;
+  if(modalOpen) return;
+  const k=e.key.toLowerCase(); keys.add(k);
+  if(k==='escape'){ setTool(null); select(null); }
+  else if(k===' '){ e.preventDefault(); setSpeed(speed===0?(prevSpeed||1):0); }
+  else if(k==='q') cam.yawT-=Math.PI/4; else if(k==='e') cam.yawT+=Math.PI/4;
+  else { for(const t in HOTKEY) if(HOTKEY[t]===k){ setTool(tool===t?null:t); } }
+});
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>keys.clear());
+
+/* ---------- UI ---------- */
+let thumbs={};
+function makeThumbs(){
+  try{
+    const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(96,96); r.setPixelRatio(1);
+    const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x6b5a3a,.75)); const dl=new THREE.DirectionalLight(0xfff0d4,.85); dl.position.set(3,6,4); sc.add(dl);
+    const c=new THREE.PerspectiveCamera(30,1,.1,50);
+    for(const t of TOOL_ORDER){
+      const m=makeModel(t,t==='house'?2:1); sc.add(m);
+      const s=B[t].size, d=s*2.3+1.2;
+      c.position.set(d*.62,d*.68,d*.78); c.lookAt(0,s*.12,0);
+      r.render(sc,c); thumbs[t]=r.domElement.toDataURL(); sc.remove(m);
+    }
+    r.dispose(); if(r.forceContextLoss) r.forceContextLoss();
+  }catch(_){}
+}
+function buildTools(){
+  const nav=$('tools'); nav.innerHTML='';
+  for(const t of TOOL_ORDER){
+    const d=B[t], b=document.createElement('button');
+    b.className='tool'; b.dataset.t=t; b.id='tool-'+t;
+    b.title=`${d.name} (${d.latin}) — ${d.desc}`;
+    b.innerHTML=`${HOTKEY[t]?`<kbd>${HOTKEY[t]}</kbd>`:''}${thumbs[t]?`<img alt="" src="${thumbs[t]}">`:'<span class="ico"></span>'}<span class="nm">${d.name}</span><span class="cs">${t==='bulldoze'?'free':d.cost}</span>`;
+    b.onclick=()=>setTool(tool===t?null:t);
+    nav.appendChild(b);
+  }
+  updateTools();
+}
+function updateTools(){
+  if(!S) return;
+  for(const t of TOOL_ORDER){
+    const b=$('tool-'+t); if(!b) continue; const d=B[t];
+    const locked=d.rank && S.rankIdx<d.rank;
+    b.classList.toggle('on',tool===t); b.classList.toggle('locked',!!locked); b.classList.toggle('poor',!locked && S.gold<d.cost);
+    b.querySelector('.cs').textContent = locked ? RANKS[d.rank].n : (t==='bulldoze'?'free':d.cost);
+  }
+}
+function setTool(t){
+  tool=t; setGhost(t); cv.classList.toggle('tooling',!!t);
+  if(t) select(null);
+  ring.visible=false; updateTools();
+  const h=$('hint');
+  if(t){ const d=B[t]; h.innerHTML=`<b>${d.name}</b>${t!=='bulldoze'?` · ${d.cost} denarii`:''} · ${d.desc}${PAINT.has(t)?' · Right-drag or two fingers to move the map.':''} · Esc to stop`; }
+  else h.innerHTML='Tap a building to inspect it · drag to move the map · scroll or pinch to zoom · Q / E to rotate';
+}
+let prevSpeed=1;
+function setSpeed(s){ if(s>0) prevSpeed=s; speed=s; for(let i=0;i<4;i++) $('sp'+i).classList.toggle('on',i===s); }
+for(let i=0;i<4;i++) $('sp'+i).onclick=()=>setSpeed(i);
+$('rotL').onclick=()=>cam.yawT-=Math.PI/4; $('rotR').onclick=()=>cam.yawT+=Math.PI/4;
+$('ledgerBtn').onclick=()=>$('side').classList.toggle('open');
+$('tax').oninput=e=>{ S.tax=+e.target.value; $('taxV').textContent=S.tax+'%'; };
+function festCost(){ return Math.round(40+S.pop*.4); }
+$('festBtn').onclick=()=>{
+  if(S.festCd>absMonth()) return; const c=festCost(); if(S.gold<c){ warn(`Games cost ${c} denarii`); return; }
+  S.gold-=c; S.festival=26; S.festCd=absMonth()+12; S.happiness=clamp(S.happiness+6,0,100);
+  toast('Ludi held','Chariots race and crowds cheer. Happiness rises for a few months.','good'); log(`Held public games for ${c} denarii.`,'good'); updateHUD();
+};
+
+const fmt=n=>Math.floor(n).toLocaleString('en-US');
+const sgn=n=>(n>=0?'+':'−')+Math.abs(Math.round(n)).toLocaleString('en-US');
+function updateHUD(){
+  if(!S) return;
+  const c=lastCity||cityCalc(), L=S.last||{};
+  $('cityName').textContent=S.city;
+  $('date').textContent=`${MONTHS[S.month]} · AD ${S.year} (${roman(S.year)})`;
+  $('v-gold').textContent=fmt(S.gold); $('v-gold').className='val'+(S.gold<0?' neg':'');
+  $('s-gold').innerHTML=L.net!==undefined?`<span class="${L.net>=0?'pos':'neg'}">${sgn(L.net)}</span> / month`:'—';
+  $('v-grain').textContent=fmt(S.grain);
+  const fd=(L.prod||0)-(L.cons||0); $('s-grain').innerHTML=L.prod!==undefined?`<span class="${fd>=0?'pos':'neg'}">${sgn(fd)}</span> / month`:'—';
+  $('c-grain').classList.toggle('warn', S.grain<20 && fd<0);
+  $('v-pop').textContent=fmt(S.pop); $('s-pop').textContent=`room for ${fmt(c.cap)}`;
+  $('c-pop').classList.toggle('warn', S.pop<6);
+  $('v-hap').textContent=Math.round(S.happiness); const bh=$('b-hap'); bh.style.width=S.happiness+'%'; bh.style.background=S.happiness<30?'var(--danger)':S.happiness<50?'var(--gold)':'var(--laurel)';
+  $('v-fav').textContent=Math.round(S.favor); const bf=$('b-fav'); bf.style.width=S.favor+'%'; bf.style.background=S.favor<25?'var(--danger)':S.favor<50?'var(--gold)':'var(--laurel)';
+  $('c-fav').classList.toggle('warn', S.favor<20);
+  // side
+  $('rank').textContent=RANKS[S.rankIdx].n;
+  const nx=RANKS[S.rankIdx+1]; $('rankNext').textContent=nx?`Next: ${nx.n} at ${nx.p} citizens${B.baths.rank===S.rankIdx+1?' (unlocks Baths & Barracks)':B.forum.rank===S.rankIdx+1?' (unlocks the Forum)':B.amphitheatre.rank===S.rankIdx+1?' (unlocks the Arena)':''}`:'The highest honor Rome can give.';
+  const due=tributeDue(); $('tribute').innerHTML=`<span class="${S.gold>=due?'pos':'neg'}">${fmt(due)}</span>`;
+  $('tributeNote').textContent=`Due each Ianuarius. ${12-S.month} months left.`;
+  const eb=$('edictBox');
+  if(S.edict){ const p=edictProgress(S.edict), left=S.edict.deadline-absMonth();
+    eb.innerHTML=`<div class="edict"><span class="small">Senate edict · ${left} months left</span><b>${edictText(S.edict)}</b><div class="prog"><i style="width:${clamp(p.cur/p.target*100,0,100)}%"></i></div><span class="small num">${fmt(p.cur)} / ${fmt(p.target)} · reward ${S.edict.reward} denarii, +12 favor</span></div>`; }
+  else eb.innerHTML='';
+  $('l-tax').textContent=L.tax!==undefined?sgn(L.tax):'—'; $('l-sale').textContent=L.sale!==undefined?sgn(L.sale):'—';
+  $('l-up').textContent=L.up!==undefined?'−'+fmt(L.up):'—';
+  $('l-net').innerHTML=L.net!==undefined?`<span class="${L.net>=0?'pos':'neg'}">${sgn(L.net)}</span>`:'—';
+  $('l-food').textContent=L.prod!==undefined?`${fmt(L.prod)} / ${fmt(L.cons)}`:'—';
+  $('l-store').textContent=`${fmt(S.grain)} / ${fmt(120+(c.cnt.farm||0)*80)}`;
+  $('l-work').innerHTML=`${fmt(c.workforce)} / ${fmt(c.jobs)}${c.staff<1?` <span class="neg">(${Math.round(c.staff*100)}%)</span>`:''}`;
+  $('tax').value=S.tax; $('taxV').textContent=S.tax+'%';
+  const fb=$('festBtn'), cd=S.festCd-absMonth();
+  fb.disabled = cd>0; fb.textContent = cd>0?`Games again in ${cd} months`:`Hold games · ${festCost()} denarii`;
+  updateTools();
+  if(selected) renderSel();
+}
+function select(b){
+  selected=b||null; const el=$('sel');
+  if(!b){ el.hidden=true; if(!tool) ring.visible=false; return; }
+  el.hidden=false; renderSel();
+  if(window.innerWidth<=820) $('side').classList.add('open');
+  const r=B[b.type].radius;
+  if(r){ const c=center(b); ring.visible=true; ring.scale.set(r,1,r); ring.position.set(c.x-W/2,.06,c.y-H/2); } else ring.visible=false;
+}
+function renderSel(){
+  const b=selected; if(!b||!byId.has(b.id)){ select(null); return; }
+  const d=B[b.type], c=lastCity; let body='';
+  if(b.type==='house'){
+    const lv=HL[b.level], cv2=b.cov||{};
+    body=`<div class="row"><span>Level</span><span>${b.level} of 4</span></div><div class="row"><span>Room for</span><span>${lv.cap} citizens</span></div>`;
+    const nextNeed = b.level<2?'Needs water and a road to become a Domus.':b.level<3?'Needs a market nearby to become an Insula.':b.level<4?'Needs a temple, baths and happiness 50+ to become a Grand Insula.':'The finest home in the province.';
+    body+=`<ul class="needs"><li class="${cv2.water?'ok':''}">Water</li><li class="${cv2.road?'ok':''}">Road</li><li class="${cv2.market?'ok':''}">Market</li><li class="${cv2.temple?'ok':''}">Temple</li><li class="${cv2.baths?'ok':''}">Baths</li><li class="${cv2.amph?'ok':''}">Arena</li></ul><p class="small" style="margin:8px 0 0">${nextNeed}</p>`;
+  } else {
+    body=`<p class="small" style="margin:0 0 6px">${d.desc}</p>`;
+    if(d.jobs) body+=`<div class="row"><span>Workers</span><span>${Math.round(d.jobs*c.staff)} / ${d.jobs}</span></div>`;
+    if(d.upkeep) body+=`<div class="row"><span>Upkeep</span><span>${d.upkeep} / month</span></div>`;
+    if(b.type==='farm') body+=`<div class="row"><span>Land</span><span>${b.fertile?'Fertile (+50%)':'Dry'}</span></div><div class="row"><span>Yield</span><span>${Math.round(16*(b.fertile?1.5:1)*c.staff*(S.drought>0?.5:1))} / month</span></div>`;
+    if(d.radius) body+=`<div class="row"><span>Reach</span><span>${d.radius} tiles</span></div>`;
+  }
+  $('sel').innerHTML=`<h3>Selected</h3><h4>${b.type==='house'?HL[b.level].name:d.name}</h4><div class="latin">${b.type==='house'?HL[b.level].latin:d.latin}</div>${body}<button class="btn danger" id="demoBtn">Demolish</button>`;
+  $('demoBtn').onclick=()=>{ demolishAt(b.x,b.y); select(null); };
+}
+let lastWarn=0;
+function warn(msg){ const n=performance.now(); if(n-lastWarn<900) return; lastWarn=n; toast('',msg,'bad',2200); }
+function toast(title,msg,kind='',ms=4800){
+  const el=document.createElement('div'); el.className='toast '+kind; el.innerHTML=(title?`<b>${title}</b>`:'')+msg;
+  const box=$('toasts'); box.prepend(el); while(box.children.length>4) box.lastChild.remove();
+  setTimeout(()=>el.remove(),ms);
+}
+function log(msg,kind=''){
+  S.log.unshift({d:`${MONTHS[S.month]} AD ${S.year}`,m:msg,k:kind}); S.log.length=Math.min(S.log.length,40); renderLog();
+}
+function renderLog(){ $('log').innerHTML=S.log.map(l=>`<li class="${l.k}"><time>${l.d}</time>${l.m}</li>`).join(''); }
+function showModal(html){ $('card').innerHTML=html; $('modal').hidden=false; modalOpen=true; }
+function closeModal(){ $('modal').hidden=true; modalOpen=false; }
+
+/* ---------- Game lifecycle ---------- */
+function newState(city,seed){
+  return {v:1,seed,city,year:START_YEAR,month:0,gold:250,grain:40,pop:6,happiness:55,favor:60,tax:10,peak:6,rankIdx:0,
+    festival:0,festCd:0,plague:0,drought:0,edict:null,nextEdict:9,flags:{},last:null,log:[],buildings:[],trees:null,cam:null};
+}
+function resetWorld(){
+  for(const g of [buildG,walkG]) if(g) world.remove(g);
+  buildG=new THREE.Group(); walkG=new THREE.Group(); world.add(buildG); world.add(walkG);
+  buildings=[]; byId.clear(); roadSet.clear(); walkers=[]; nextId=1; selected=null; lastCity=null;
+}
+function startGame(st, fresh){
+  S=st; genMap(S.seed);
+  if(S.trees){ treeFlag.fill(0); for(const i of S.trees) treeFlag[i]=1; }
+  buildTerrain(); resetWorld();
+  if(fresh){ addBuilding('house',16,16,1,0,true); log(`You arrive in ${S.city} with one house and six settlers. Rome is watching.`); }
+  else for(const b of S.buildings) addBuilding(b.t,b.x,b.y,b.l,b.r,false);
+  if(S.cam) Object.assign(cam,S.cam); else Object.assign(cam,{tx:.5,tz:.5,dist:16,yaw:Math.PI*.22,yawT:Math.PI*.22});
+  updateCamera(); cityCalc(); syncWalkers(); renderLog(); setTool(null); select(null); setSpeed(1);
+  running=true; acc=0; updateHUD();
+}
+function serialize(){
+  if(!S) return null;
+  const trees=[]; for(let i=0;i<W*H;i++) if(treeFlag[i]) trees.push(i);
+  return Object.assign({},S,{buildings:buildings.map(b=>({t:b.type,x:b.x,y:b.y,l:b.level,r:b.rot})),trees,cam:{tx:cam.tx,tz:cam.tz,dist:cam.dist,yaw:cam.yaw,yawT:cam.yawT}});
+}
+function saveGame(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(serialize())); }catch(_){} }
+function loadSave(){ try{ const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }catch(_){ return null; } }
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(_){} }
+
+function titleScreen(){
+  running=false;
+  const sv=loadSave();
+  showModal(`<div class="eyebrow">Anno Domini L · A frontier province</div><h1>Praefectus</h1>
+  <p>Rome has granted you a strip of land on a river, one house and six settlers. Build them a city worthy of the Empire.</p>
+  <ul><li>Keep <b>Senate favor</b> above zero or you will be recalled in disgrace.</li><li>Keep your <b>citizens</b> fed and housed. If they all leave, your career ends.</li><li>Pay Rome's <b>tribute</b> every Ianuarius and answer the Senate's edicts.</li></ul>
+  <label for="cityInput">Name your colony</label><input type="text" id="cityInput" maxlength="24" value="Nova Colonia">
+  <div class="acts">${sv?`<button class="btn" id="contBtn">Continue · ${sv.city}, AD ${sv.year}</button>`:''}<button class="btn primary" id="newBtn">Begin governorship</button></div>
+  <p class="small" style="margin-top:14px">Drag to move the map, scroll or pinch to zoom, Q / E to rotate. Pick a building below, then tap the ground to place it.</p>`);
+  $('newBtn').onclick=()=>{ const n=($('cityInput').value||'').trim()||'Nova Colonia'; closeModal(); startGame(newState(n,(Math.random()*1e9)|0),true); saveGame(); toast('Your first task','Build a Wheat Farm near the river and a Well, then more houses along a road.',''); };
+  if(sv) $('contBtn').onclick=()=>{ closeModal(); startGame(sv,false); };
+}
+function gameOver(why){
+  running=false; clearSave(); updateHUD();
+  const yrs=S.year-START_YEAR + S.month/12;
+  showModal(`<div class="eyebrow">${MONTHS[S.month]} · AD ${S.year}</div><h2>${why==='favor'?'Recalled to Rome':'A city of ghosts'}</h2>
+  <p>${why==='favor'?`The Senate has lost faith in you. Lictors arrive with a letter of recall, and ${S.city} passes to another governor.`:`The last families have packed their carts and left ${S.city}. Rome has no use for a governor of empty streets.`}</p>
+  <div class="stat3"><div><b>${yrs.toFixed(1)}</b><span>Years</span></div><div><b>${fmt(S.peak)}</b><span>Peak citizens</span></div><div><b>${buildings.length}</b><span>Structures</span></div></div>
+  <p class="small">Final rank: ${RANKS[S.rankIdx].n}</p>
+  <div class="acts"><button class="btn primary" id="againBtn">Govern a new colony</button></div>`);
+  $('againBtn').onclick=()=>{ closeModal(); titleScreen(); };
+}
+
+/* ---------- Loop ---------- */
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-prev)/1000); prev=now;
+  // camera keys + rotation smoothing
+  if(running && !modalOpen){
+    const sp=cam.dist*.9*dt; const fx=-Math.sin(cam.yaw), fz=-Math.cos(cam.yaw), rx=Math.cos(cam.yaw), rz=-Math.sin(cam.yaw);
+    let mx=0,mz=0;
+    if(keys.has('w')||keys.has('arrowup')){mx+=fx;mz+=fz;} if(keys.has('s')||keys.has('arrowdown')){mx-=fx;mz-=fz;}
+    if(keys.has('d')||keys.has('arrowright')){mx+=rx;mz+=rz;} if(keys.has('a')||keys.has('arrowleft')){mx-=rx;mz-=rz;}
+    if(mx||mz){ cam.tx+=mx*sp; cam.tz+=mz*sp; }
+  }
+  cam.yaw+=(cam.yawT-cam.yaw)*Math.min(1,dt*8);
+  updateCamera();
+  if(running && !modalOpen && speed>0){
+    acc+=dt*speed;
+    if(acc>=MONTH_SEC){ acc-=MONTH_SEC; tick(); }
+    stepWalkers(dt*speed);
+  }
+  if(buildG) for(const m of buildG.children){ const b=m.userData.born; if(b){ const k=Math.min(1,(now-b)/450); const e=1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2); m.scale.set(1,Math.max(.01,e),1); if(k>=1){ m.scale.set(1,1,1); m.userData.born=0; } } }
+  if(waterMesh) waterMesh.material.uniforms.uTime.value=(now*.001)%1000;
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Boot ---------- */
+function boot(data){
+  resize(); makeThumbs();
+  // backdrop map behind the title screen
+  S=newState('Nova Colonia',20240515); genMap(S.seed); buildTerrain(); resetWorld(); addBuilding('house',16,16,1,0,false);
+  Object.assign(cam,{tx:0,tz:0,dist:30,yaw:Math.PI*.22,yawT:Math.PI*.22});
+  buildTools();
+  requestAnimationFrame(frame);
+  if(data && data.save && data.save.seed){ startGame(data.save,false); }
+  else titleScreen();
+  // slow drift on title
+  setInterval(()=>{ if(!running) cam.yawT+=.004; },30);
+}
+window.addEventListener('beforeunload',()=>{ if(running) saveGame(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) saveGame(); });
+const hot=window.claude && window.claude.hot;
+if(hot && hot.snapshot) hot.snapshot(()=>({save: running?serialize():null}));
+if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+})();
+</script>
